@@ -1,0 +1,812 @@
+```html
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cape Town E-Hailing Trip Calculator</title>
+    <!-- PWA Metadata & App Icons -->
+    <meta name="theme-color" content="#09090b">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="FareCheck CPT">
+    <link rel="manifest" href="./manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2309090b'/%3E%3Cpath d='M108 32L48 108h44l-8 52 60-76h-44l8-52z' fill='%2322c55e'/%3E%3C/svg%3E">
+    <link id="appleTouchIcon" rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2309090b'/%3E%3Cpath d='M108 32L48 108h44l-8 52 60-76h-44l8-52z' fill='%2322c55e'/%3E%3C/svg%3E">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind Config for custom colors/fonts -->
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            dark: '#09090b',
+                            card: '#18181b',
+                            border: '#27272a',
+                            accent: '#22c55e',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Remove number input spinners for cleaner mobile typing */
+        input[type=number]::-webkit-inner-spin-button, 
+        input[type=number]::-webkit-outer-spin-button { 
+            -webkit-appearance: none; 
+            margin: 0; 
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+        /* Smooth accordion transition */
+        .accordion-content {
+            transition: max-height 0.3s ease-out, opacity 0.3s ease-out;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans min-h-screen antialiased selection:bg-emerald-500/30 pb-12">
+
+    <!-- Main Mobile Container -->
+    <div class="max-w-md mx-auto px-4 pt-5 pb-8 space-y-4">
+
+        <!-- Header -->
+        <header class="flex items-center justify-between">
+            <div>
+                <h1 class="text-xl font-extrabold tracking-tight text-white flex items-center gap-2">
+                    <svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                    FareCheck <span class="text-xs font-semibold bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded-full">CPT</span>
+                </h1>
+                <p class="text-xs text-zinc-400">Uber & inDrive Profitability Calculator</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <!-- Subtle In-App Install Button (shown when beforeinstallprompt fires) -->
+                <button id="installAppBtn" class="hidden px-2.5 py-2 bg-emerald-600/20 border border-emerald-500/40 rounded-xl text-emerald-400 hover:bg-emerald-600/30 text-xs font-bold active:scale-95 transition-all flex items-center gap-1.5" aria-label="Install App">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                    </svg>
+                    Install
+                </button>
+                <!-- GitHub Pages PWA Setup Button -->
+                <button id="togglePwaModalBtn" class="p-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-sky-400 hover:text-sky-300 active:scale-95 transition-all" aria-label="Install and GitHub Setup" title="Install / GitHub Setup">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                </button>
+                <button id="toggleSettingsBtn" class="p-2.5 bg-zinc-900 border border-zinc-800 rounded-xl text-zinc-300 hover:text-white active:scale-95 transition-all" aria-label="Settings">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Collapsible Settings Panel -->
+        <div id="settingsPanel" class="hidden bg-zinc-900 border border-zinc-800 rounded-2xl p-4 space-y-4">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-2">
+                <h2 class="text-sm font-semibold text-white">Driver Targets & Fuel</h2>
+                <span class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Auto-Saved</span>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="targetRateInput" class="block text-xs font-medium text-zinc-400 mb-1">Good Target (R/km)</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-semibold">R</span>
+                        <input type="number" id="targetRateInput" step="0.5" min="1" inputmode="decimal"
+                            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-8 pr-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-500 transition-colors"
+                            placeholder="8.00">
+                    </div>
+                </div>
+                <div>
+                    <label for="fuelCostInput" class="block text-xs font-medium text-zinc-400 mb-1">Fuel Cost (R/km)</label>
+                    <div class="relative">
+                        <span class="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-500 font-semibold">R</span>
+                        <input type="number" id="fuelCostInput" step="0.1" min="0" inputmode="decimal"
+                            class="w-full bg-zinc-950 border border-zinc-800 rounded-xl pl-8 pr-3 py-2.5 text-base font-bold text-white focus:outline-none focus:border-emerald-500 transition-colors"
+                            placeholder="1.80">
+                    </div>
+                </div>
+            </div>
+            <p class="text-[11px] text-zinc-500 leading-relaxed">
+                Tip: If your car does 12 km/L and petrol is R22/L, fuel costs roughly <strong>R1.83/km</strong>. Borderline range is R2.00 below your target.
+            </p>
+            <button id="openPwaFromSettingsBtn" class="w-full py-2.5 px-3 rounded-xl bg-zinc-950 border border-zinc-800 hover:border-sky-500/50 text-sky-400 text-xs font-bold flex items-center justify-center gap-2 transition-colors">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                Install App / GitHub Pages Setup
+            </button>
+        </div>
+
+        <!-- LIVE RESULT CARD -->
+        <div id="resultCard" class="bg-zinc-900 border-2 border-zinc-800 rounded-3xl p-5 transition-all duration-300 shadow-xl">
+            <div class="flex items-center justify-between mb-2">
+                <span class="text-xs font-semibold uppercase tracking-wider text-zinc-400">Rate Per KM</span>
+                <span id="statusBadge" class="text-xs font-bold px-3 py-1 rounded-full bg-zinc-800 text-zinc-400">
+                    Enter Trip Info
+                </span>
+            </div>
+
+            <!-- Big Readable Rate -->
+            <div class="flex items-baseline gap-1 my-1">
+                <span class="text-3xl font-bold text-zinc-400">R</span>
+                <span id="rateOutput" class="text-6xl font-extrabold tracking-tight text-white">0.00</span>
+                <span class="text-lg font-medium text-zinc-500 ml-1">/ km</span>
+            </div>
+
+            <!-- Secondary Metrics Row -->
+            <div class="grid grid-cols-2 gap-3 mt-5 pt-4 border-t border-zinc-800/80">
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">Total Distance</p>
+                    <p class="text-xl font-bold text-white mt-0.5"><span id="totalKmOutput">0.0</span> <span class="text-sm font-medium text-zinc-400">km</span></p>
+                </div>
+                <div>
+                    <p class="text-[11px] uppercase tracking-wider text-zinc-500 font-semibold">Est. Net Profit</p>
+                    <p class="text-xl font-bold text-emerald-400 mt-0.5" id="netProfitOutput">R 0.00</p>
+                </div>
+            </div>
+            <!-- Optional Fuel breakdown -->
+            <div class="mt-2 flex items-center justify-between text-[11px] text-zinc-500">
+                <span>Est. Fuel: <strong id="estFuelOutput" class="text-zinc-400">R 0.00</strong></span>
+                <span id="targetHint">Target: ≥ R8.00/km</span>
+            </div>
+        </div>
+
+        <!-- QUICK INPUTS (Large Touch Targets) -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3">
+            <!-- Row 1: Distances -->
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label for="pickupKm" class="block text-xs font-semibold text-zinc-400 mb-1.5 ml-1">Pickup (km)</label>
+                    <input type="number" id="pickupKm" step="0.1" min="0" inputmode="decimal" placeholder="0.0"
+                        class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-4 text-2xl font-bold text-white placeholder-zinc-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+                </div>
+                <div>
+                    <label for="dropoffKm" class="block text-xs font-semibold text-zinc-400 mb-1.5 ml-1">Drop-off (km)</label>
+                    <input type="number" id="dropoffKm" step="0.1" min="0" inputmode="decimal" placeholder="0.0"
+                        class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl px-4 py-4 text-2xl font-bold text-white placeholder-zinc-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+                </div>
+            </div>
+
+            <!-- Row 2: Trip Fare -->
+            <div>
+                <label for="fareZar" class="block text-xs font-semibold text-zinc-400 mb-1.5 ml-1">Trip Fare / Payout (ZAR)</label>
+                <div class="relative">
+                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-2xl font-bold text-zinc-500">R</span>
+                    <input type="number" id="fareZar" step="1" min="0" inputmode="decimal" placeholder="0"
+                        class="w-full bg-zinc-950 border border-zinc-800 rounded-2xl pl-11 pr-4 py-4 text-3xl font-extrabold text-white placeholder-zinc-700 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition-all">
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="grid grid-cols-2 gap-3 pt-1">
+                <button id="clearBtn" class="py-3.5 px-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold text-sm active:scale-95 transition-all flex items-center justify-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                    </svg>
+                    Clear
+                </button>
+                <button id="saveTripBtn" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    Log Trip
+                </button>
+            </div>
+        </div>
+
+        <!-- PASTE / GRAB TRIP TEXT HELPER -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
+                    <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    Paste Trip Info
+                </h3>
+                <button id="parseBtn" class="text-xs font-bold text-sky-400 hover:text-sky-300 px-2.5 py-1 bg-sky-500/10 rounded-lg active:scale-95 transition-all">
+                    Auto-Fill
+                </button>
+            </div>
+
+            <textarea id="pasteBox" rows="2" placeholder='e.g. "Pickup 2.5 km, Trip 12.3 km, R140"'
+                class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-zinc-200 placeholder-zinc-600 focus:outline-none focus:border-sky-500 transition-colors resize-none"></textarea>
+
+            <div id="parseFeedback" class="hidden text-xs font-medium px-2.5 py-1.5 rounded-lg"></div>
+
+            <!-- Security Disclaimer -->
+            <p class="text-[11px] text-zinc-500 leading-snug flex items-start gap-1.5">
+                <svg class="w-3.5 h-3.5 text-zinc-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>Android/iOS security prevents web apps from reading other apps' screens automatically. Type above or paste copied trip text here.</span>
+            </p>
+        </div>
+
+        <!-- RECENT TRIPS HISTORY -->
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Recent Offers</h3>
+                    <p class="text-[11px] text-zinc-500 mt-0.5">Avg: <strong id="avgRateOutput" class="text-zinc-200">R0.00/km</strong> (<span id="tripCountOutput">0</span> trips)</p>
+                </div>
+                <button id="clearHistoryBtn" class="text-[11px] font-semibold text-rose-400 hover:text-rose-300 px-2.5 py-1 bg-rose-500/10 rounded-lg active:scale-95 transition-all hidden">
+                    Clear Log
+                </button>
+            </div>
+
+            <div id="historyList" class="space-y-2 max-h-64 overflow-y-auto pr-1">
+                <div class="text-center py-6 text-zinc-600 text-xs">
+                    No trips logged yet. Tap "Log Trip" to save offers.
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Custom Toast Message Box (replaces alert()) -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-zinc-800 border border-zinc-700 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-2xl opacity-0 pointer-events-none transition-all duration-300 z-50">
+        Action completed
+    </div>
+
+    <!-- Install / GitHub Pages PWA Setup Modal -->
+    <div id="pwaSetupModal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-40 flex items-center justify-center p-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl max-w-md w-full max-h-[85vh] overflow-y-auto p-5 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-zinc-800 pb-3">
+                <div>
+                    <h2 class="text-base font-bold text-white">Install / GitHub Pages Setup</h2>
+                    <p class="text-[11px] text-zinc-400">Enable Brave & Chrome "Install" on your repo</p>
+                </div>
+                <button id="closePwaModalBtn" class="p-2 rounded-xl bg-zinc-800 text-zinc-300 hover:text-white active:scale-95 transition-all" aria-label="Close">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <p class="text-xs text-zinc-300 leading-relaxed">
+                For Brave's <strong>Install</strong> button to activate on <code class="text-sky-400 bg-zinc-950 px-1.5 py-0.5 rounded">isibusisom13-ui.github.io</code>, upload these two small files into the same folder as <code class="text-emerald-400 bg-zinc-950 px-1.5 py-0.5 rounded">index.html</code>.
+            </p>
+
+            <!-- manifest.json Block -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-zinc-200">1. manifest.json</span>
+                    <button id="copyManifestBtn" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 px-2.5 py-1 bg-sky-500/10 rounded-lg active:scale-95 transition-all">
+                        Copy
+                    </button>
+                </div>
+                <textarea id="manifestCodeBox" readonly rows="8"
+                    class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none">{
+  "name": "FareCheck CPT",
+  "short_name": "FareCheck",
+  "description": "Uber & inDrive Profitability Calculator for Cape Town",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%2309090b'/%3E%3Cpath d='M108 32L48 108h44l-8 52 60-76h-44l8-52z' fill='%2322c55e'/%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}</textarea>
+            </div>
+
+            <!-- sw.js Block -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-zinc-200">2. sw.js</span>
+                    <button id="copySwBtn" class="text-[11px] font-bold text-sky-400 hover:text-sky-300 px-2.5 py-1 bg-sky-500/10 rounded-lg active:scale-95 transition-all">
+                        Copy
+                    </button>
+                </div>
+                <textarea id="swCodeBox" readonly rows="8"
+                    class="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-2.5 text-[11px] font-mono text-zinc-300 focus:outline-none resize-none">const CACHE_NAME = 'farecheck-cpt-v1';
+const ASSETS = ['./', './index.html', './manifest.json'];
+
+self.addEventListener('install', (e) => {
+  e.waitUntil(
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+  );
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', (e) => {
+  e.waitUntil(self.clients.claim());
+});
+
+self.addEventListener('fetch', (e) => {
+  e.respondWith(
+    caches.match(e.request).then((res) => res || fetch(e.request))
+  );
+});</textarea>
+            </div>
+
+            <div class="bg-zinc-950/70 border border-zinc-800 rounded-xl p-3 text-[11px] text-zinc-400 space-y-1">
+                <p class="font-semibold text-zinc-200">Note for Brave/Chrome:</p>
+                <p>After uploading both files to GitHub and waiting ~1 minute for Pages to rebuild, refresh the page. Tap the <strong>Install</strong> button in the header or Brave's menu.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // --- State & Default Settings ---
+        const STORAGE_KEY_SETTINGS = 'farecheck_cpt_settings_v1';
+        const STORAGE_KEY_HISTORY = 'farecheck_cpt_history_v1';
+
+        let settings = {
+            targetRate: 8.00,   // Default R8.00/km for Good Trip
+            fuelCostPerKm: 1.80 // Default R1.80/km estimated petrol cost
+        };
+
+        let tripHistory = [];
+
+        // --- DOM Elements ---
+        const pickupInput = document.getElementById('pickupKm');
+        const dropoffInput = document.getElementById('dropoffKm');
+        const fareInput = document.getElementById('fareZar');
+
+        const rateOutput = document.getElementById('rateOutput');
+        const totalKmOutput = document.getElementById('totalKmOutput');
+        const netProfitOutput = document.getElementById('netProfitOutput');
+        const estFuelOutput = document.getElementById('estFuelOutput');
+        const targetHint = document.getElementById('targetHint');
+        const statusBadge = document.getElementById('statusBadge');
+        const resultCard = document.getElementById('resultCard');
+
+        const toggleSettingsBtn = document.getElementById('toggleSettingsBtn');
+        const settingsPanel = document.getElementById('settingsPanel');
+        const targetRateInput = document.getElementById('targetRateInput');
+        const fuelCostInput = document.getElementById('fuelCostInput');
+
+        const clearBtn = document.getElementById('clearBtn');
+        const saveTripBtn = document.getElementById('saveTripBtn');
+
+        const pasteBox = document.getElementById('pasteBox');
+        const parseBtn = document.getElementById('parseBtn');
+        const parseFeedback = document.getElementById('parseFeedback');
+
+        const historyList = document.getElementById('historyList');
+        const avgRateOutput = document.getElementById('avgRateOutput');
+        const tripCountOutput = document.getElementById('tripCountOutput');
+        const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+        const toast = document.getElementById('toast');
+
+        // PWA UI Elements
+        const installAppBtn = document.getElementById('installAppBtn');
+        const togglePwaModalBtn = document.getElementById('togglePwaModalBtn');
+        const openPwaFromSettingsBtn = document.getElementById('openPwaFromSettingsBtn');
+        const pwaSetupModal = document.getElementById('pwaSetupModal');
+        const closePwaModalBtn = document.getElementById('closePwaModalBtn');
+        const copyManifestBtn = document.getElementById('copyManifestBtn');
+        const copySwBtn = document.getElementById('copySwBtn');
+        const manifestCodeBox = document.getElementById('manifestCodeBox');
+        const swCodeBox = document.getElementById('swCodeBox');
+        let deferredInstallPrompt = null;
+
+        // --- Utility: Toast Notification ---
+        let toastTimeout;
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0', 'pointer-events-none', 'translate-y-2');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.add('opacity-0', 'pointer-events-none', 'translate-y-2');
+            }, 2200);
+        }
+
+        // --- Load Data from LocalStorage ---
+        function loadData() {
+            try {
+                const savedSettings = localStorage.getItem(STORAGE_KEY_SETTINGS);
+                if (savedSettings) {
+                    const parsed = JSON.parse(savedSettings);
+                    settings.targetRate = Number(parsed.targetRate) || 8.00;
+                    settings.fuelCostPerKm = Number(parsed.fuelCostPerKm) >= 0 ? Number(parsed.fuelCostPerKm) : 1.80;
+                }
+                targetRateInput.value = settings.targetRate.toFixed(2);
+                fuelCostInput.value = settings.fuelCostPerKm.toFixed(2);
+                targetHint.textContent = `Target: ≥ R${settings.targetRate.toFixed(2)}/km`;
+
+                const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+                if (savedHistory) {
+                    tripHistory = JSON.parse(savedHistory) || [];
+                }
+            } catch (e) {
+                console.error('Failed to load localStorage:', e);
+            }
+            renderHistory();
+            calculate();
+        }
+
+        // --- Save Settings ---
+        function saveSettings() {
+            const t = parseFloat(targetRateInput.value);
+            const f = parseFloat(fuelCostInput.value);
+            settings.targetRate = (!isNaN(t) && t > 0) ? t : 8.00;
+            settings.fuelCostPerKm = (!isNaN(f) && f >= 0) ? f : 0;
+
+            targetHint.textContent = `Target: ≥ R${settings.targetRate.toFixed(2)}/km`;
+            try {
+                localStorage.setItem(STORAGE_KEY_SETTINGS, JSON.stringify(settings));
+            } catch (e) {
+                console.error('Failed to save settings:', e);
+            }
+            calculate();
+        }
+
+        // --- Core Instant Calculation ---
+        function calculate() {
+            const pickup = parseFloat(pickupInput.value) || 0;
+            const dropoff = parseFloat(dropoffInput.value) || 0;
+            const fare = parseFloat(fareInput.value) || 0;
+
+            const totalKm = pickup + dropoff;
+            totalKmOutput.textContent = totalKm.toFixed(1);
+
+            const estFuel = totalKm * settings.fuelCostPerKm;
+            const netProfit = fare - estFuel;
+            estFuelOutput.textContent = `R ${estFuel.toFixed(2)}`;
+            netProfitOutput.textContent = `R ${netProfit.toFixed(2)}`;
+            netProfitOutput.className = netProfit >= 0
+                ? 'text-xl font-bold text-emerald-400 mt-0.5'
+                : 'text-xl font-bold text-rose-400 mt-0.5';
+
+            // Reset card border & badge classes
+            resultCard.className = 'bg-zinc-900 border-2 rounded-3xl p-5 transition-all duration-300 shadow-xl';
+
+            if (totalKm <= 0 || fare <= 0) {
+                rateOutput.textContent = '0.00';
+                rateOutput.className = 'text-6xl font-extrabold tracking-tight text-white';
+                statusBadge.textContent = 'Enter Trip Info';
+                statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-zinc-800 text-zinc-400';
+                resultCard.classList.add('border-zinc-800');
+                saveTripBtn.disabled = true;
+                return;
+            }
+
+            saveTripBtn.disabled = false;
+            const ratePerKm = fare / totalKm;
+            rateOutput.textContent = ratePerKm.toFixed(2);
+
+            const borderlineThreshold = Math.max(0, settings.targetRate - 2.00);
+
+            if (ratePerKm >= settings.targetRate) {
+                // GREEN: Good Trip
+                resultCard.classList.add('border-emerald-500/80', 'bg-emerald-950/20');
+                rateOutput.className = 'text-6xl font-extrabold tracking-tight text-emerald-400';
+                statusBadge.textContent = 'Good Trip';
+                statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+            } else if (ratePerKm >= borderlineThreshold) {
+                // YELLOW: Borderline
+                resultCard.classList.add('border-amber-500/80', 'bg-amber-950/20');
+                rateOutput.className = 'text-6xl font-extrabold tracking-tight text-amber-400';
+                statusBadge.textContent = 'Borderline';
+                statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-amber-500/20 text-amber-400 border border-amber-500/30';
+            } else {
+                // RED: Low Pay / Decline
+                resultCard.classList.add('border-rose-500/80', 'bg-rose-950/20');
+                rateOutput.className = 'text-6xl font-extrabold tracking-tight text-rose-400';
+                statusBadge.textContent = 'Low Pay / Decline';
+                statusBadge.className = 'text-xs font-bold px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 border border-rose-500/30';
+            }
+        }
+
+        // --- Smart Paste / Parse Helper ---
+        function parseTripText() {
+            const text = pasteBox.value.trim();
+            if (!text) {
+                showParseFeedback('Please paste some trip text first.', 'error');
+                return;
+            }
+
+            // Normalize comma decimals to dot decimals if needed (e.g. "2,5 km" -> "2.5 km")
+            const normalized = text.replace(/(\d),(\d)/g, '$1.$2');
+
+            // 1. Extract Rand Amount (e.g., R140, R 140.50, ZAR 140)
+            const randMatch = normalized.match(/(?:R|ZAR)\s*(\d+(?:\.\d{1,2})?)/i);
+            let foundFare = null;
+            if (randMatch && randMatch[1]) {
+                foundFare = parseFloat(randMatch[1]);
+            }
+
+            // 2. Extract all km distances (e.g., "2.5 km", "12km")
+            const kmMatches = [...normalized.matchAll(/(\d+(?:\.\d{1,2})?)\s*km/gi)].map(m => parseFloat(m[1]));
+
+            let updatedFields = [];
+
+            if (kmMatches.length >= 2) {
+                pickupInput.value = kmMatches[0];
+                dropoffInput.value = kmMatches[1];
+                updatedFields.push(`Pickup ${kmMatches[0]}km`, `Trip ${kmMatches[1]}km`);
+            } else if (kmMatches.length === 1) {
+                pickupInput.value = '0';
+                dropoffInput.value = kmMatches[0];
+                updatedFields.push(`Trip ${kmMatches[0]}km`);
+            }
+
+            if (foundFare !== null && foundFare > 0) {
+                fareInput.value = foundFare;
+                updatedFields.push(`R${foundFare}`);
+            }
+
+            if (updatedFields.length > 0) {
+                calculate();
+                showParseFeedback(`Parsed: ${updatedFields.join(' • ')}`, 'success');
+                showToast('Trip info filled!');
+            } else {
+                showParseFeedback('Could not find km or R amount. Try e.g. "2.5 km, 12 km, R140"', 'error');
+            }
+        }
+
+        function showParseFeedback(msg, type) {
+            parseFeedback.textContent = msg;
+            parseFeedback.classList.remove('hidden', 'bg-emerald-500/10', 'text-emerald-400', 'bg-rose-500/10', 'text-rose-400');
+            if (type === 'success') {
+                parseFeedback.classList.add('bg-emerald-500/10', 'text-emerald-400');
+            } else {
+                parseFeedback.classList.add('bg-rose-500/10', 'text-rose-400');
+            }
+        }
+
+        // --- History Management ---
+        function logCurrentTrip() {
+            const pickup = parseFloat(pickupInput.value) || 0;
+            const dropoff = parseFloat(dropoffInput.value) || 0;
+            const fare = parseFloat(fareInput.value) || 0;
+            const totalKm = pickup + dropoff;
+
+            if (totalKm <= 0 || fare <= 0) return;
+
+            const rate = fare / totalKm;
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('en-ZA', { hour: '2-digit', minute: '2-digit' });
+
+            const entry = {
+                id: Date.now(),
+                time: timeStr,
+                pickup,
+                dropoff,
+                totalKm,
+                fare,
+                rate
+            };
+
+            tripHistory.unshift(entry);
+            if (tripHistory.length > 30) tripHistory.pop(); // Keep last 30 offers
+
+            try {
+                localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(tripHistory));
+            } catch (e) {
+                console.error('Failed to save history:', e);
+            }
+
+            renderHistory();
+            showToast('Trip logged to history');
+        }
+
+        function renderHistory() {
+            tripCountOutput.textContent = tripHistory.length;
+
+            if (tripHistory.length === 0) {
+                clearHistoryBtn.classList.add('hidden');
+                avgRateOutput.textContent = 'R0.00/km';
+                historyList.innerHTML = `
+                    <div class="text-center py-6 text-zinc-600 text-xs">
+                        No trips logged yet. Tap "Log Trip" to save offers.
+                    </div>
+                `;
+                return;
+            }
+
+            clearHistoryBtn.classList.remove('hidden');
+
+            // Calculate average R/km across saved trips
+            const totalFare = tripHistory.reduce((acc, item) => acc + item.fare, 0);
+            const totalDist = tripHistory.reduce((acc, item) => acc + item.totalKm, 0);
+            const avgRate = totalDist > 0 ? totalFare / totalDist : 0;
+            avgRateOutput.textContent = `R${avgRate.toFixed(2)}/km`;
+
+            const borderlineThreshold = Math.max(0, settings.targetRate - 2.00);
+
+            historyList.innerHTML = tripHistory.map(item => {
+                let badgeClass = 'text-rose-400 bg-rose-500/10 border-rose-500/20';
+                if (item.rate >= settings.targetRate) {
+                    badgeClass = 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+                } else if (item.rate >= borderlineThreshold) {
+                    badgeClass = 'text-amber-400 bg-amber-500/10 border-amber-500/20';
+                }
+
+                return `
+                    <div class="flex items-center justify-between bg-zinc-950/70 border border-zinc-800/80 rounded-2xl px-3.5 py-2.5">
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-bold text-white">R${item.fare.toFixed(0)}</span>
+                                <span class="text-[11px] text-zinc-500">• ${item.totalKm.toFixed(1)} km</span>
+                            </div>
+                            <span class="text-[10px] text-zinc-500">${item.time} (${item.pickup} + ${item.dropoff} km)</span>
+                        </div>
+                        <span class="text-xs font-extrabold px-2.5 py-1 rounded-xl border ${badgeClass}">
+                            R${item.rate.toFixed(2)}/km
+                        </span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // --- Event Listeners ---
+        [pickupInput, dropoffInput, fareInput].forEach(el => {
+            el.addEventListener('input', calculate);
+        });
+
+        toggleSettingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.toggle('hidden');
+        });
+
+        [targetRateInput, fuelCostInput].forEach(el => {
+            el.addEventListener('input', saveSettings);
+        });
+
+        clearBtn.addEventListener('click', () => {
+            pickupInput.value = '';
+            dropoffInput.value = '';
+            fareInput.value = '';
+            pasteBox.value = '';
+            parseFeedback.classList.add('hidden');
+            calculate();
+            pickupInput.focus();
+        });
+
+        saveTripBtn.addEventListener('click', logCurrentTrip);
+
+        parseBtn.addEventListener('click', parseTripText);
+
+        clearHistoryBtn.addEventListener('click', () => {
+            tripHistory = [];
+            try {
+                localStorage.removeItem(STORAGE_KEY_HISTORY);
+            } catch (e) {
+                console.error(e);
+            }
+            renderHistory();
+            showToast('History cleared');
+        });
+
+        // --- PWA Setup: Generate PNG Apple Touch Icon via Canvas ---
+        function generateAppleTouchPng() {
+            try {
+                const canvas = document.createElement('canvas');
+                canvas.width = 192;
+                canvas.height = 192;
+                const ctx = canvas.getContext('2d');
+                if (!ctx) return;
+
+                ctx.fillStyle = '#09090b';
+                ctx.beginPath();
+                ctx.roundRect(0, 0, 192, 192, 40);
+                ctx.fill();
+
+                ctx.fillStyle = '#22c55e';
+                ctx.beginPath();
+                ctx.moveTo(108, 32);
+                ctx.lineTo(48, 108);
+                ctx.lineTo(92, 108);
+                ctx.lineTo(84, 160);
+                ctx.lineTo(144, 84);
+                ctx.lineTo(100, 84);
+                ctx.closePath();
+                ctx.fill();
+
+                const iconLink = document.getElementById('appleTouchIcon');
+                if (iconLink) {
+                    iconLink.href = canvas.toDataURL('image/png');
+                }
+            } catch (e) {
+                // Keep inline SVG fallback
+            }
+        }
+
+        // --- PWA Setup: Safe Service Worker Registration ---
+        function registerServiceWorker() {
+            if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+                try {
+                    navigator.serviceWorker.register('./sw.js').catch(() => {
+                        // Silently ignore if sw.js is not yet uploaded or blocked in preview
+                    });
+                } catch (e) {
+                    // Safely ignore in restricted environments
+                }
+            }
+        }
+
+        // --- PWA Setup: Listen for beforeinstallprompt ---
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredInstallPrompt = e;
+            installAppBtn.classList.remove('hidden');
+        });
+
+        installAppBtn.addEventListener('click', async () => {
+            if (!deferredInstallPrompt) return;
+            try {
+                deferredInstallPrompt.prompt();
+                const { outcome } = await deferredInstallPrompt.userChoice;
+                if (outcome === 'accepted') {
+                    showToast('App installed!');
+                }
+                deferredInstallPrompt = null;
+                installAppBtn.classList.add('hidden');
+            } catch (e) {
+                showToast('Use browser menu to install');
+            }
+        });
+
+        window.addEventListener('appinstalled', () => {
+            deferredInstallPrompt = null;
+            installAppBtn.classList.add('hidden');
+            showToast('FareCheck CPT installed!');
+        });
+
+        // --- PWA Setup Modal & Copy Helpers ---
+        function copyFromTextarea(textareaEl, label) {
+            try {
+                textareaEl.select();
+                textareaEl.setSelectionRange(0, 99999);
+                const ok = document.execCommand('copy');
+                showToast(ok ? `${label} copied!` : `Select & copy ${label}`);
+            } catch (e) {
+                showToast(`Select & copy ${label}`);
+            }
+        }
+
+        togglePwaModalBtn.addEventListener('click', () => {
+            pwaSetupModal.classList.remove('hidden');
+        });
+
+        openPwaFromSettingsBtn.addEventListener('click', () => {
+            settingsPanel.classList.add('hidden');
+            pwaSetupModal.classList.remove('hidden');
+        });
+
+        closePwaModalBtn.addEventListener('click', () => {
+            pwaSetupModal.classList.add('hidden');
+        });
+
+        pwaSetupModal.addEventListener('click', (e) => {
+            if (e.target === pwaSetupModal) {
+                pwaSetupModal.classList.add('hidden');
+            }
+        });
+
+        copyManifestBtn.addEventListener('click', () => copyFromTextarea(manifestCodeBox, 'manifest.json'));
+        copySwBtn.addEventListener('click', () => copyFromTextarea(swCodeBox, 'sw.js'));
+
+        // Initialize on load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadData();
+            generateAppleTouchPng();
+            registerServiceWorker();
+        });
+    </script>
+</body>
+</html>
+
+```
